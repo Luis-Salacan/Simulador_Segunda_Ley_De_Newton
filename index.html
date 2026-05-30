@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segunda Ley de Newton</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0f172a;color:#e2e8f0;font-family:'Segoe UI',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+canvas{display:block;width:100%;}
+input[type=range]{accent-color:#6366f1;width:100%;}
+input[type=number]{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:3px 6px;width:72px;text-align:center;font-size:.8rem;}
+.data-label{font-weight:700;font-size:.83rem;color:#cbd5e1;}
+.data-val{font-style:italic;font-weight:700;font-size:.9rem;color:#22d3ee;}
+.fline{font-size:.75rem;color:#64748b;line-height:1.9;}
+.fline strong{color:#94a3b8;font-weight:700;}
+.badge-eq{background:#064e3b;border:1px solid #10b981;color:#6ee7b7;border-radius:8px;padding:5px 14px;font-size:.76rem;font-weight:600;text-align:center;}
+.badge-mov{background:#1e1b4b;border:1px solid #6366f1;color:#a5b4fc;border-radius:8px;padding:5px 14px;font-size:.76rem;font-weight:600;text-align:center;}
+.badge-end{background:#1c1917;border:1px solid #f59e0b;color:#fcd34d;border-radius:8px;padding:5px 14px;font-size:.76rem;font-weight:600;text-align:center;}
+.btn{border-radius:8px;padding:7px 18px;font-weight:700;font-size:.83rem;cursor:pointer;transition:all .15s;border:none;}
+.b-go{background:#4f46e5;color:#fff;}.b-go:hover{background:#4338ca;}.b-go:disabled{background:#312e81;color:#6366f1;cursor:not-allowed;}
+.b-pause{background:#0891b2;color:#fff;}.b-pause:hover{background:#0e7490;}.b-pause:disabled{background:#164e63;color:#06b6d4;cursor:not-allowed;}
+.b-reset{background:#be123c;color:#fff;}.b-reset:hover{background:#9f1239;}
+.sectitle{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:5px;}
+#helpBtn{position:absolute;top:8px;right:10px;width:30px;height:30px;border-radius:50%;background:#1e293b;border:1px solid #334155;color:#94a3b8;font-weight:800;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:10;}
+#helpBtn:hover{background:#334155;color:#e0e7ff;}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:999;opacity:1;transition:opacity .3s;}
+#modal.hidden{opacity:0;pointer-events:none;}
+#mbox{background:#1e293b;border:1px solid #334155;border-radius:14px;max-width:530px;width:92%;padding:26px 28px;max-height:88vh;overflow-y:auto;}
+#mbox h2{font-size:1.05rem;font-weight:800;color:#e0e7ff;margin-bottom:10px;}
+.mst{font-size:.72rem;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px;}
+.mtx{font-size:.78rem;color:#94a3b8;line-height:1.65;}
+.mtx ol{list-style:decimal;padding-left:18px;margin-top:4px;}
+.mtx li{margin-bottom:4px;}
+.mtx strong{color:#c7d2fe;}
+#interpCard{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px 14px;font-size:.79rem;line-height:1.7;color:#94a3b8;transition:border-color .35s;}
+</style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div id="modal">
+  <div id="mbox">
+    <h2>Bienvenido al Simulador de la Segunda Ley de Newton</h2>
+    <div class="mst">Fundamento teorico</div>
+    <div class="mtx"><p>La Segunda Ley de Newton establece que la aceleracion de un objeto es directamente proporcional a la fuerza neta que actua sobre el e inversamente proporcional a su masa <strong>(F = m · a)</strong>. En este entorno horizontal se evalua como las fuerzas opuestas y la friccion del suelo alteran el movimiento de un cuerpo sobre una pista de 40 metros con punto de inicio en el metro 20.</p></div>
+    <div class="mst">Guia de uso</div>
+    <div class="mtx"><ol>
+      <li><strong>Parametros:</strong> Define la Masa (M), las fuerzas laterales F1 (izquierda) y F2 (derecha), y el coeficiente de friccion µ mediante los sliders o las cajas numericas.</li>
+      <li><strong>Estado inicial:</strong> El sistema te indicara si las fuerzas configuradas superan la friccion estatica o si el bloque permanece en equilibrio.</li>
+      <li><strong>Controles:</strong> Presiona <strong>Iniciar</strong> para lanzar la simulacion. Puedes pausar o reiniciar en cualquier momento sin alterar los parametros.</li>
+      <li><strong>Lectura de Datos:</strong> Observa en tiempo real Fuerza Neta, Friccion, Aceleracion, Velocidad, Tiempo y Distancia. Al impactar en 0 m o 40 m los valores finales quedan congelados. El panel inferior explica el significado fisico del estado actual.</li>
+    </ol></div>
+    <div style="margin-top:18px;text-align:center;">
+      <button id="mclose" class="btn b-go" style="padding:10px 42px;font-size:.9rem;">Comenzar</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div style="flex:1;display:flex;flex-direction:column;padding:10px 14px 4px;gap:7px;max-width:1200px;margin:12px auto 0;width:100%;position:relative;">
+
+  <!-- Header -->
+  <div style="text-align:center;position:relative;padding:4px 0 2px;">
+    <div style="font-size:1.2rem;font-weight:800;color:#e0e7ff;letter-spacing:.01em;">Segunda Ley de Newton: (F = m*a)</div>
+    <div style="font-size:.67rem;color:#64748b;margin-top:1px;">Simulador de bloque sobre superficie horizontal — Pista: 0 m a 40 m — Inicio: 20 m</div>
+    <button id="helpBtn">?</button>
+  </div>
+
+  <!-- Canvas -->
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden;">
+    <canvas id="cvs"></canvas>
+  </div>
+
+  <!-- Status -->
+  <div id="badge" class="badge-eq">Sistema en Equilibrio — configura los parametros y presiona Iniciar</div>
+
+  <!-- Main grid -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+
+    <!-- Controls -->
+    <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+      <div class="sectitle">Panel de Controles</div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <label style="font-size:.74rem;color:#94a3b8;font-weight:500;">Masa M (kg)</label>
+          <input type="number" id="inM" min="1" max="50" value="1" step="0.5">
+        </div>
+        <input type="range" id="slM" min="1" max="50" value="1" step="0.5">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <label style="font-size:.74rem;color:#94a3b8;font-weight:500;">Fuerza F1 — izquierda (N)</label>
+          <input type="number" id="inF1" min="0" max="500" value="0" step="1">
+        </div>
+        <input type="range" id="slF1" min="0" max="500" value="0" step="1">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <label style="font-size:.74rem;color:#94a3b8;font-weight:500;">Fuerza F2 — derecha (N)</label>
+          <input type="number" id="inF2" min="0" max="500" value="0" step="1">
+        </div>
+        <input type="range" id="slF2" min="0" max="500" value="0" step="1">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <label style="font-size:.74rem;color:#94a3b8;font-weight:500;">Coeficiente de Friccion µ</label>
+          <input type="number" id="inMu" min="0" max="1" value="0" step="0.01">
+        </div>
+        <input type="range" id="slMu" min="0" max="1" value="0" step="0.01">
+      </div>
+      <div style="display:flex;gap:7px;margin-top:2px;">
+        <button class="btn b-go"    id="btnGo">Iniciar</button>
+        <button class="btn b-pause" id="btnPause" disabled>Pausa</button>
+        <button class="btn b-reset" id="btnReset">Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- Data panel -->
+    <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;">
+      <div class="sectitle">Datos</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:8px;">
+        <div><div class="data-label">Fuerza Neta</div><div class="data-val" id="dFnet">0.00 <span style="font-size:.7rem">N</span></div></div>
+        <div><div class="data-label">Friccion</div><div class="data-val" id="dFric">0.00 <span style="font-size:.7rem">N</span></div></div>
+        <div><div class="data-label">Aceleracion</div><div class="data-val" id="dAcc">0.000 <span style="font-size:.7rem">m/s²</span></div></div>
+        <div><div class="data-label">Velocidad</div><div class="data-val" id="dVel">0.000 <span style="font-size:.7rem">m/s</span></div></div>
+        <div><div class="data-label">Tiempo</div><div class="data-val" id="dTime">0.00 <span style="font-size:.7rem">s</span></div></div>
+        <div><div class="data-label">Distancia</div><div class="data-val" id="dDist">0.00 <span style="font-size:.7rem">m</span></div></div>
+      </div>
+      <div style="background:#0f172a;border-radius:7px;padding:8px 10px;">
+        <div class="fline" id="fl1"><strong>F_neta</strong> = F2 - F1 - Ff = <span style="color:#22d3ee">0.00 N</span></div>
+        <div class="fline" id="fl2"><strong>Ff_max</strong> = µ·M·g = <span style="color:#22d3ee">0.00 N</span></div>
+        <div class="fline" id="fl3"><strong>a</strong> = F_neta / M = <span style="color:#22d3ee">0.000 m/s²</span></div>
+        <div class="fline" id="fl4"><strong>N</strong> = M·g = <span style="color:#22d3ee">9.80 N</span></div>
+        <div class="fline"><strong>g</strong> = <span style="color:#22d3ee">9.8 m/s²</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interpretation panel -->
+  <div id="interpCard">
+    <span id="interpText">El bloque se encuentra en reposo. Ninguna fuerza activa supera la friccion estatica maxima del suelo, por lo que la Fuerza Neta es igual a cero. Esto verifica la Primera Ley de Newton: un objeto permanece en reposo si la resultante de las fuerzas que actuan sobre el es nula.</span>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer style="text-align:center;padding:6px 0 8px;font-size:.8rem;font-weight:700;color:#475569;">
+  <div>Luis Pablo Salacán Mox</div>
+  <div>5990-17-6523</div>
+</footer>
+
+<script>
+const cvs=document.getElementById('cvs'),ctx=cvs.getContext('2d');
+const G=9.8,TRACK=40,START=20;
+let M=1,F1=0,F2=0,mu=0;
+let running=false,paused=false,ended=false;
+let bX=START,vel=0,elapsed=0,dist=0,lastTs=null,raf=null;
+
+// ── Resize ─────────────────────────────────────────────────
+function resize(){
+  cvs.width=cvs.parentElement.clientWidth;
+  cvs.height=165;
+  draw();
+}
+
+// ── Physics ────────────────────────────────────────────────
+function phys(){
+  const Fraw=F2-F1,drv=Math.abs(Fraw),Ffmax=mu*M*G;
+  let Ff,Fnet,acc;
+  if(drv<=Ffmax){Ff=drv;Fnet=0;acc=0;}
+  else{Ff=mu*M*G;Fnet=(drv-Ff)*(Fraw>=0?1:-1);acc=Fnet/M;}
+  return{Fraw,Ffmax,Ff,Fnet,acc,drv};
+}
+
+// ── Draw ───────────────────────────────────────────────────
+function draw(){
+  const W=cvs.width,H=cvs.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Sky
+  const sk=ctx.createLinearGradient(0,0,0,H*.62);
+  sk.addColorStop(0,'#050d1a');sk.addColorStop(1,'#1e293b');
+  ctx.fillStyle=sk;ctx.fillRect(0,0,W,H);
+
+  // Moon glow + disc
+  const mx=W*.84,my=H*.2,mr=Math.min(W,H)*.055;
+  const gl=ctx.createRadialGradient(mx,my,0,mx,my,mr*2.8);
+  gl.addColorStop(0,'rgba(255,250,200,.17)');gl.addColorStop(1,'rgba(255,250,200,0)');
+  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(mx,my,mr*2.8,0,Math.PI*2);ctx.fill();
+  const ml=ctx.createRadialGradient(mx-mr*.28,my-mr*.2,0,mx,my,mr);
+  ml.addColorStop(0,'#fffde7');ml.addColorStop(.6,'#fef9c3');ml.addColorStop(1,'#fde68a');
+  ctx.fillStyle=ml;ctx.beginPath();ctx.arc(mx,my,mr,0,Math.PI*2);ctx.fill();
+
+  // Mountains
+  const mtn=(pts,c)=>{ctx.beginPath();ctx.moveTo(0,H);pts.forEach(p=>ctx.lineTo(p[0]*W,p[1]*H));ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=c;ctx.fill();};
+  mtn([[0,.72],[.07,.46],[.17,.56],[.29,.36],[.41,.5],[.54,.32],[.66,.48],[.77,.38],[.89,.53],[1,.43]],'rgba(22,36,55,.95)');
+  mtn([[0,.8],[.09,.6],[.21,.68],[.34,.52],[.47,.64],[.59,.5],[.71,.62],[.84,.55],[1,.6]],'rgba(30,41,59,.9)');
+
+  // Road
+  const ry=H*.63,rh=H-ry;
+  ctx.fillStyle='#111827';ctx.fillRect(0,ry,W,rh);
+  ctx.strokeStyle='rgba(71,85,105,.1)';ctx.lineWidth=1;
+  for(let y=ry+6;y<H;y+=9){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.strokeStyle='rgba(71,85,105,.5)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,ry);ctx.lineTo(W,ry);ctx.stroke();
+  ctx.strokeStyle='rgba(234,179,8,.5)';ctx.lineWidth=2;ctx.setLineDash([20,12]);
+  ctx.beginPath();ctx.moveTo(0,ry+rh*.44);ctx.lineTo(W,ry+rh*.44);ctx.stroke();ctx.setLineDash([]);
+
+  // Track markers 0 / 20 / 40
+  const PAD=34,tPx=W-2*PAD;
+  [{m:0,x:PAD},{m:20,x:W/2},{m:40,x:W-PAD}].forEach(({m,x})=>{
+    const ctr=m===20;
+    ctx.strokeStyle=ctr?'rgba(148,163,184,.25)':'rgba(239,68,68,.55)';
+    ctx.lineWidth=1.5;ctx.setLineDash(ctr?[3,4]:[4,3]);
+    ctx.beginPath();ctx.moveTo(x,ry-2);ctx.lineTo(x,H);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='bold 16px Segoe UI';ctx.textAlign='center';
+    ctx.fillStyle=ctr?'rgba(148,163,184,.55)':'rgba(239,68,68,.75)';
+    ctx.fillText(`${m} m`,x,ry-5);
+  });
+
+  // Block
+  const BW=Math.max(56,Math.min(84,W*.094)),BH=Math.max(32,rh*.64);
+  const cx=PAD+(bX/TRACK)*tPx,bt=ry-BH;
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(cx,ry+3,BW*.5,5,0,0,Math.PI*2);ctx.fill();
+  const bg=ctx.createLinearGradient(cx-BW/2,bt,cx+BW/2,bt+BH);
+  bg.addColorStop(0,'#4f46e5');bg.addColorStop(1,'#312e81');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(cx-BW/2,bt,BW,BH,6);ctx.fill();
+  ctx.strokeStyle='#818cf8';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.roundRect(cx-BW/2,bt,BW,BH,6);ctx.stroke();
+  ctx.fillStyle='#e0e7ff';ctx.font='bold 20px Segoe UI';ctx.textAlign='center';
+  ctx.fillText(`M=${M} kg`,cx,bt+BH/2+7);
+
+  // Force arrows helper
+  const ph=phys(),maxF=500,maxA=Math.min(W*.18,115);
+  const arr=(ox,oy,len,dir,col,lbl)=>{
+    if(len<4)return;
+    const ex=ox+dir*len;
+    ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,oy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ex,oy);ctx.lineTo(ex-dir*9,oy-6);ctx.lineTo(ex-dir*9,oy+6);ctx.closePath();ctx.fill();
+    ctx.font='bold 18px Segoe UI';ctx.textAlign=dir>0?'left':'right';ctx.fillStyle=col;
+    ctx.fillText(lbl,ex+dir*5,oy-10);
+  };
+  const my2=bt+BH/2;
+  arr(cx-BW/2,my2,(F1/maxF)*maxA,-1,'#f87171',`F1=${F1}N`);
+  arr(cx+BW/2,my2,(F2/maxF)*maxA,+1,'#34d399',`F2=${F2}N`);
+  if(vel!==0){
+    const fd=vel>0?-1:1;
+    arr(vel>0?cx+BW/2:cx-BW/2,my2+14,(ph.Ff/maxF)*maxA*.55,fd,'#fbbf24',`Ff=${ph.Ff.toFixed(1)}N`);
+  }
+
+  // Normal
+  const nL=Math.min(22,H*.13);
+  ctx.strokeStyle='#38bdf8';ctx.fillStyle='#38bdf8';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,bt);ctx.lineTo(cx,bt-nL);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,bt-nL);ctx.lineTo(cx-5,bt-nL+9);ctx.lineTo(cx+5,bt-nL+9);ctx.closePath();ctx.fill();
+  ctx.font='17px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#38bdf8';
+  ctx.fillText(`N=${(M*G).toFixed(2)}N`,cx,bt-nL-4);
+
+  // Weight
+  ctx.strokeStyle='#fb923c';ctx.fillStyle='#fb923c';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,ry);ctx.lineTo(cx,ry+16);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,ry+16);ctx.lineTo(cx-5,ry+8);ctx.lineTo(cx+5,ry+8);ctx.closePath();ctx.fill();
+  ctx.font='17px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#fb923c';
+  ctx.fillText(`W=${(M*G).toFixed(2)}N`,cx,ry+28);
+
+  // Position label
+  ctx.fillStyle='rgba(165,243,252,.75)';ctx.font='bold 17px Segoe UI';ctx.textAlign='center';
+  ctx.fillText(`${bX.toFixed(1)} m`,cx,bt-nL-18);
+}
+
+// ── DOM helpers ────────────────────────────────────────────
+const UNITS={dFnet:'N',dFric:'N',dAcc:'m/s²',dVel:'m/s',dTime:'s',dDist:'m'};
+const sv=(id,v,d=2)=>document.getElementById(id).innerHTML=`${v.toFixed(d)} <span style="font-size:.7rem">${UNITS[id]}</span>`;
+
+function updatePanel(){
+  const ph=phys();
+  sv('dFnet',ph.Fnet);sv('dFric',ph.Ff);sv('dAcc',ph.acc,3);
+  if(!ended){sv('dVel',vel,3);sv('dTime',elapsed);sv('dDist',dist);}
+  const sgn=ph.Fraw>=0?'F2 - F1':'F1 - F2';
+  document.getElementById('fl1').innerHTML=`<strong>F_neta</strong> = ${sgn} - Ff = <span style="color:#22d3ee">${ph.Fnet.toFixed(2)} N</span>`;
+  document.getElementById('fl2').innerHTML=`<strong>Ff_max</strong> = µ·M·g = <span style="color:#22d3ee">${ph.Ffmax.toFixed(2)} N</span>`;
+  document.getElementById('fl3').innerHTML=`<strong>a</strong> = F_neta / M = <span style="color:#22d3ee">${ph.acc.toFixed(3)} m/s²</span>`;
+  document.getElementById('fl4').innerHTML=`<strong>N</strong> = M·g = <span style="color:#22d3ee">${(M*G).toFixed(2)} N</span>`;
+  if(!ended){
+    const b=document.getElementById('badge');
+    if(ph.drv<=ph.Ffmax){b.className='badge-eq';b.textContent='Sistema en Equilibrio (Friccion Estatica)';}
+    else{b.className='badge-mov';b.textContent=`Movimiento neto ${ph.Fraw>0?'hacia la derecha':'hacia la izquierda'} | a = ${ph.acc.toFixed(3)} m/s²`;}
+  }
+  setInterp(ph);
+}
+
+function setInterp(ph){
+  const card=document.getElementById('interpCard');
+  const txt=document.getElementById('interpText');
+  if(ended){
+    card.style.borderColor='#f59e0b';
+    txt.innerHTML=`<strong>Simulacion finalizada.</strong> El bloque recorrio exactamente <strong>20.00 m</strong> ${bX>=TRACK?'hacia la derecha hasta el metro 40':'hacia la izquierda hasta el metro 0'} antes de impactar con el extremo de la pista. Los valores de Velocidad, Tiempo y Distancia han quedado congelados en su estado final para analisis posterior.`;
+    return;
+  }
+  if(ph.drv<=ph.Ffmax){
+    card.style.borderColor='#10b981';
+    txt.innerHTML=`El bloque se encuentra en <strong>reposo estatico</strong>. La fuerza motriz aplicada (|F2 - F1| = <strong>${ph.drv.toFixed(2)} N</strong>) no supera la Friccion Estatica Maxima del suelo (Ff_max = <strong>${ph.Ffmax.toFixed(2)} N</strong>). En consecuencia, la Fuerza Neta es <strong>0 N</strong> y el suelo genera una reaccion de friccion exactamente igual a la fuerza aplicada, verificando la <strong>Primera Ley de Newton</strong>: un cuerpo en reposo permanece en reposo si la resultante de fuerzas es nula.`;
+  } else if(ph.Fraw>0){
+    card.style.borderColor='#34d399';
+    txt.innerHTML=`El bloque se desplaza hacia la <strong>derecha (direccion positiva del eje X)</strong>. Los valores de Aceleracion y Velocidad son <strong>positivos</strong> porque el vector de movimiento coincide con el sentido convencional positivo del sistema de referencia cartesiano. La Fuerza F2 (<strong>${F2} N</strong>) supero la suma de F1 mas la Friccion Dinamica, produciendo una aceleracion neta de <strong>a = ${ph.acc.toFixed(3)} m/s²</strong> en sentido positivo.`;
+  } else {
+    card.style.borderColor='#818cf8';
+    txt.innerHTML=`El bloque se desplaza hacia la <strong>izquierda (direccion negativa del eje X)</strong>. Los valores de Aceleracion y Velocidad presentan <strong>signo negativo</strong> unicamente porque el vector de movimiento apunta en sentido opuesto al eje X positivo del sistema de referencia cartesiano. La Fuerza F1 (<strong>${F1} N</strong>) supero la resistencia del sistema, generando una aceleracion de <strong>a = ${ph.acc.toFixed(3)} m/s²</strong> en direccion negativa.`;
+  }
+}
+
+function drawStatic(){updatePanel();draw();}
+
+// ── Sim loop ───────────────────────────────────────────────
+function loop(ts){
+  if(!running||paused||ended){lastTs=null;return;}
+  if(!lastTs)lastTs=ts;
+  const dt=Math.min((ts-lastTs)/1000,.05);lastTs=ts;
+  const ph=phys();
+  if(ph.drv<=ph.Ffmax){
+    sv('dVel',0,3);sv('dTime',elapsed);sv('dDist',dist);
+    raf=requestAnimationFrame(loop);return;
+  }
+  vel+=ph.acc*dt;
+  const dx=vel*dt;
+  bX+=dx;dist+=Math.abs(dx);elapsed+=dt;
+  sv('dFnet',ph.Fnet);sv('dFric',ph.Ff);sv('dAcc',ph.acc,3);
+  sv('dVel',vel,3);sv('dTime',elapsed);sv('dDist',dist);
+  setInterp(ph);
+  if(bX<=0||bX>=TRACK){
+    bX=Math.max(0,Math.min(TRACK,bX));
+    dist=20.00;sv('dDist',dist);
+    endSim();return;
+  }
+  draw();raf=requestAnimationFrame(loop);
+}
+
+function endSim(){
+  ended=true;running=false;cancelAnimationFrame(raf);draw();
+  document.getElementById('badge').className='badge-end';
+  document.getElementById('badge').textContent=`Simulacion finalizada — impacto en ${bX>=TRACK?'40 m (derecha)':'0 m (izquierda)'}`;
+  document.getElementById('btnGo').disabled=true;
+  document.getElementById('btnPause').disabled=true;
+  setInterp(phys());
+}
+
+function startSim(){
+  if(ended)return;
+  running=true;paused=false;lastTs=null;
+  document.getElementById('btnGo').disabled=true;
+  document.getElementById('btnPause').disabled=false;
+  raf=requestAnimationFrame(loop);
+}
+
+function pauseSim(){
+  if(!running||ended)return;
+  paused=!paused;
+  document.getElementById('btnPause').textContent=paused?'Continuar':'Pausa';
+  if(!paused){lastTs=null;raf=requestAnimationFrame(loop);}
+}
+
+function resetSim(){
+  running=false;paused=false;ended=false;cancelAnimationFrame(raf);
+  vel=0;elapsed=0;dist=0;bX=START;lastTs=null;
+  document.getElementById('btnGo').disabled=false;
+  document.getElementById('btnPause').disabled=true;
+  document.getElementById('btnPause').textContent='Pausa';
+  document.getElementById('interpCard').style.borderColor='#334155';
+  drawStatic();
+}
+
+// ── Slider <-> Input ───────────────────────────────────────
+function link(slId,inId,set){
+  const sl=document.getElementById(slId),inp=document.getElementById(inId);
+  sl.addEventListener('input',()=>{inp.value=sl.value;set(parseFloat(sl.value));if(!running||paused)drawStatic();});
+  inp.addEventListener('change',()=>{
+    let v=Math.max(parseFloat(sl.min),Math.min(parseFloat(sl.max),parseFloat(inp.value)||0));
+    inp.value=v;sl.value=v;set(v);if(!running||paused)drawStatic();
+  });
+}
+link('slM','inM',v=>M=v);
+link('slF1','inF1',v=>F1=v);
+link('slF2','inF2',v=>F2=v);
+link('slMu','inMu',v=>mu=v);
+document.getElementById('btnGo').addEventListener('click',startSim);
+document.getElementById('btnPause').addEventListener('click',pauseSim);
+document.getElementById('btnReset').addEventListener('click',resetSim);
+
+// ── Modal ──────────────────────────────────────────────────
+document.getElementById('mclose').addEventListener('click',()=>{
+  const m=document.getElementById('modal');m.style.opacity='0';setTimeout(()=>m.classList.add('hidden'),300);
+});
+document.getElementById('helpBtn').addEventListener('click',()=>{
+  const m=document.getElementById('modal');m.classList.remove('hidden');requestAnimationFrame(()=>m.style.opacity='1');
+});
+
+// ── Init ───────────────────────────────────────────────────
+window.addEventListener('resize',resize);
+resize();drawStatic();
+</script>
+</body>
+</html>
